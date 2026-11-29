@@ -584,7 +584,6 @@ export function InvitacionPage({
               <div className="inv-rsvp-copy">
                 <p className="inv-guest-meta">{CASAMIENTO.rsvp.mensaje}</p>
                 <p className="inv-guest-meta">{CASAMIENTO.rsvp.pregunta}</p>
-                <p className="inv-rsvp-plazo">{CASAMIENTO.rsvp.plazo}</p>
               </div>
             </InvReveal>
 

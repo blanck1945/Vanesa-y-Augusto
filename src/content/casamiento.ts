@@ -148,7 +148,6 @@ export const CASAMIENTO = {
     mensaje:
       'Te esperamos para disfrutar un gran momento y ser parte de este nuevo capítulo de nuestras vidas',
     pregunta: '¿Nos acompañas?',
-    plazo: 'Confirmar antes del 19 de Noviembre de 2026',
     restriccionesContacto: 'Contactate con nosotros',
     restriccionesWhatsapp: {
       /** Número internacional sin + (Argentina). */
