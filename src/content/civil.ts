@@ -5,7 +5,7 @@
 export const CIVIL = {
   novios: { ella: 'Vanesa', el: 'Augusto' },
   fechaLabel: '18 DE DICIEMBRE DE 2026',
-  horario: '11:30 HS',
+  horario: '11:15 HS',
   lugar: 'Registro Civil',
   calle: 'Uruguay 753',
   ciudad: 'CABA',
