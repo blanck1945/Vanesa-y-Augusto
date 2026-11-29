@@ -66,10 +66,10 @@
   box-sizing: border-box;
 }
 
-/* Invitación + botones = 95% del alto; ancho como antes (A5) */
+/* Invitación + botones = 90% del alto; ancho A5 como antes */
 .civil-stack {
-  height: 95svh;
-  max-height: 95svh;
+  height: 90svh;
+  max-height: 90svh;
   width: min(100%, calc(100vw - 0.9rem));
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
