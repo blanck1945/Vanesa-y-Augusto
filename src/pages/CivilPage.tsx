@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { CIVIL } from '../content/civil'
+import { applyCivilShareMeta } from '../lib/civilShareMeta'
 
 const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(CIVIL.mapsQuery)}`
 
@@ -9,7 +10,7 @@ const DIVISOR = '/decor/separadores/divisor-hojas-separador.png?v=2'
 export function CivilPage() {
   useEffect(() => {
     const prev = document.title
-    document.title = `${CIVIL.novios.ella} y ${CIVIL.novios.el} — Registro Civil`
+    applyCivilShareMeta()
     return () => {
       document.title = prev
     }

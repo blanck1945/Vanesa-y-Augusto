@@ -5,7 +5,7 @@ const SOCIAL_CRAWLER =
   /facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|Applebot|Pinterestbot|Googlebot/i
 
 export const config = {
-  matcher: ['/i/:slug'],
+  matcher: ['/i/:slug', '/civil'],
 }
 
 /** Crawlers y “unfurl” (iMessage, herramientas de preview) suelen ir sin Sec-Fetch-*. */
@@ -23,6 +23,11 @@ export default function middleware(request: Request) {
   if (!wantsLinkPreviewHtml(request)) return
 
   const { pathname, origin } = new URL(request.url)
+
+  if (pathname === '/civil' || pathname === '/civil/') {
+    return rewrite(new URL('/api/civil-preview', origin).toString())
+  }
+
   const publicKey = pathname.replace(/^\/i\//, '').split('/')[0]?.trim()
   if (!publicKey) return
 
