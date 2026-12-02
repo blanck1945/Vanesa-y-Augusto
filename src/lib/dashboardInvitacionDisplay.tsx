@@ -33,15 +33,21 @@ export function restriccionesLabel(inv: Invitacion): string {
 }
 
 export function personasInvitadas(inv: Invitacion): number {
-  if (inv.maxInvitados >= 1) return inv.maxInvitados
-  if (inv.esFamilia) return Math.max(2, inv.maxInvitados || 2)
-  return inv.permitePareja ? 2 : 1
+  if (inv.esFamilia) {
+    return Math.max(2, inv.maxInvitados || 2)
+  }
+  // Cupo real: +pareja siempre 2 (aunque maxInvitados venga mal por backfill viejo).
+  if (inv.permitePareja) return 2
+  if (inv.maxInvitados >= 1) return Math.min(inv.maxInvitados, 2)
+  return 1
 }
 
 export function personasConfirmadas(inv: Invitacion): number {
   if (inv.estado !== 'si') return 0
   if (inv.esFamilia) return personasInvitadas(inv)
-  return inv.nombreAcompanante ? 2 : 1
+  // No puede superar el cupo invitado (sí + pareja = 2 solo si permite pareja).
+  if (inv.permitePareja && inv.nombreAcompanante) return 2
+  return 1
 }
 
 export function personasEnTabla(inv: Invitacion): string {

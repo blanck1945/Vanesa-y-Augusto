@@ -157,7 +157,12 @@ function mapInvitation(row: ApiInvitation): Invitacion {
   const esFamilia = row.isFamily === true
   const permitePareja = esFamilia ? false : row.allowsPlusOne
   const maxFromApi = typeof row.maxGuests === 'number' && row.maxGuests >= 1 ? Math.trunc(row.maxGuests) : null
-  const maxInvitados = maxFromApi ?? (esFamilia ? 2 : permitePareja ? 2 : 1)
+  // Prefer side/family rules over a stale maxGuests=1 left by DEFAULT on column add.
+  const maxInvitados = esFamilia
+    ? Math.max(2, maxFromApi ?? 2)
+    : permitePareja
+      ? 2
+      : 1
   return {
     id: row.id,
     nombre: row.name,
