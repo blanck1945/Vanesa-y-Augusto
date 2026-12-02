@@ -19,6 +19,10 @@ export type Invitacion = {
   estado: EstadoInvitacion
   lado: LadoInvitacion | null
   permitePareja: boolean
+  /** Invitación tipo familia (ej. Familia Pérez). */
+  esFamilia: boolean
+  /** Cupo de personas del link (1, 2 o N si es familia). */
+  maxInvitados: number
   nombreAcompanante: string | null
   restriccionesAlimentariasSi: boolean | null
   restriccionesAlimentarias: string | null
@@ -90,6 +94,8 @@ type ApiInvitation = {
   status: ApiInvitationStatus
   guestSide: LadoInvitacion | null
   allowsPlusOne: boolean
+  isFamily?: boolean
+  maxGuests?: number
   plusOneName: string | null
   hasDietaryRestrictions: boolean | null
   dietaryRestrictions: string | null
@@ -148,6 +154,10 @@ const STATUS_TO_API: Record<EstadoInvitacion, ApiInvitationStatus> = {
 }
 
 function mapInvitation(row: ApiInvitation): Invitacion {
+  const esFamilia = row.isFamily === true
+  const permitePareja = esFamilia ? false : row.allowsPlusOne
+  const maxFromApi = typeof row.maxGuests === 'number' && row.maxGuests >= 1 ? Math.trunc(row.maxGuests) : null
+  const maxInvitados = maxFromApi ?? (esFamilia ? 2 : permitePareja ? 2 : 1)
   return {
     id: row.id,
     nombre: row.name,
@@ -155,7 +165,9 @@ function mapInvitation(row: ApiInvitation): Invitacion {
     slug: row.slug?.trim() || row.token,
     estado: STATUS_FROM_API[row.status] ?? 'pendiente',
     lado: parseLadoInvitacion(row.guestSide),
-    permitePareja: row.allowsPlusOne,
+    permitePareja,
+    esFamilia,
+    maxInvitados,
     nombreAcompanante: row.plusOneName,
     restriccionesAlimentariasSi: row.hasDietaryRestrictions,
     restriccionesAlimentarias: row.dietaryRestrictions,
@@ -304,16 +316,34 @@ export async function listInvitaciones(): Promise<Invitacion[]> {
   return sortInvitacionesPorNombre(rows.map(mapInvitation))
 }
 
+export type CrearInvitacionInput = {
+  nombre: string
+  lado: LadoInvitacion
+  permitePareja?: boolean
+  esFamilia?: boolean
+  maxInvitados?: number
+}
+
 export async function createInvitacion(
-  nombre: string,
-  permitePareja: boolean,
-  lado: LadoInvitacion,
+  nombreOrInput: string | CrearInvitacionInput,
+  permitePareja?: boolean,
+  lado?: LadoInvitacion,
 ): Promise<Invitacion> {
+  const input: CrearInvitacionInput =
+    typeof nombreOrInput === 'string'
+      ? { nombre: nombreOrInput, permitePareja: !!permitePareja, lado: lado ?? 'vanesa' }
+      : nombreOrInput
   const row = await parseResponse<ApiInvitation>(
     await fetch(apiPath('/api/invitations'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: nombre, allowsPlusOne: permitePareja, guestSide: lado }),
+      body: JSON.stringify({
+        name: input.nombre,
+        allowsPlusOne: !!input.permitePareja && !input.esFamilia,
+        isFamily: !!input.esFamilia,
+        maxGuests: input.esFamilia ? input.maxInvitados : undefined,
+        guestSide: input.lado,
+      }),
     }),
   )
   return mapInvitation(row)
@@ -326,12 +356,16 @@ export async function updateInvitacion(
   lado: LadoInvitacion,
   email?: string | null,
   celular?: string | null,
+  esFamilia?: boolean,
+  maxInvitados?: number,
 ): Promise<Invitacion> {
   const body: Record<string, unknown> = {
     name: nombre,
-    allowsPlusOne: permitePareja,
+    allowsPlusOne: !!permitePareja && !esFamilia,
     guestSide: lado,
   }
+  if (esFamilia !== undefined) body.isFamily = esFamilia
+  if (maxInvitados !== undefined) body.maxGuests = maxInvitados
   if (email !== undefined) body.email = email?.trim() || null
   if (celular !== undefined) body.phone = celular?.trim() || null
   const row = await parseResponse<ApiInvitation>(

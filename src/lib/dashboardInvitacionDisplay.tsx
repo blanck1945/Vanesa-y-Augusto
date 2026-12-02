@@ -22,6 +22,7 @@ export function ladoLabel(lado: Invitacion['lado']): string {
 }
 
 export function invitaLabel(inv: Invitacion): string {
+  if (inv.esFamilia) return `Familia (${inv.maxInvitados})`
   return inv.permitePareja ? 'Invitado + pareja' : 'Solo invitado'
 }
 
@@ -32,11 +33,14 @@ export function restriccionesLabel(inv: Invitacion): string {
 }
 
 export function personasInvitadas(inv: Invitacion): number {
+  if (inv.maxInvitados >= 1) return inv.maxInvitados
+  if (inv.esFamilia) return Math.max(2, inv.maxInvitados || 2)
   return inv.permitePareja ? 2 : 1
 }
 
 export function personasConfirmadas(inv: Invitacion): number {
   if (inv.estado !== 'si') return 0
+  if (inv.esFamilia) return personasInvitadas(inv)
   return inv.nombreAcompanante ? 2 : 1
 }
 

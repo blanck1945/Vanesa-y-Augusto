@@ -50,19 +50,28 @@ const OPCIONES_LADO: { value: LadoInvitacion; label: string }[] = [
   { value: 'patricia', label: 'Patricia' },
 ]
 
+type TipoInvita = 'solo' | 'pareja' | 'familia'
+
 type EdicionInvitacion = {
   nombre: string
   lado: LadoInvitacion
-  permitePareja: boolean
+  tipoInvita: TipoInvita
+  maxInvitados: number
   email: string
   celular: string
+}
+
+function tipoInvitaFromInv(inv: Invitacion): TipoInvita {
+  if (inv.esFamilia) return 'familia'
+  return inv.permitePareja ? 'pareja' : 'solo'
 }
 
 function draftFromInvitacion(inv: Invitacion): EdicionInvitacion {
   return {
     nombre: inv.nombre,
     lado: inv.lado ?? 'vanesa',
-    permitePareja: inv.permitePareja,
+    tipoInvita: tipoInvitaFromInv(inv),
+    maxInvitados: inv.esFamilia ? Math.max(2, inv.maxInvitados) : inv.maxInvitados || (inv.permitePareja ? 2 : 1),
     email: inv.email ?? '',
     celular: inv.celular ?? '',
   }
@@ -72,20 +81,29 @@ type ResumenInvitadosLado = {
   invitaciones: number
   invitacionesSolo: number
   invitacionesConPareja: number
+  invitacionesFamilia: number
   personas: number
 }
 
 function resumenInvitadosPorLado(items: Invitacion[], lado: LadoInvitacion): ResumenInvitadosLado {
   const list = items.filter((i) => i.lado === lado)
-  const invitacionesSolo = list.filter((i) => !i.permitePareja).length
-  const invitacionesConPareja = list.filter((i) => i.permitePareja).length
+  const invitacionesSolo = list.filter((i) => !i.esFamilia && !i.permitePareja).length
+  const invitacionesConPareja = list.filter((i) => !i.esFamilia && i.permitePareja).length
+  const invitacionesFamilia = list.filter((i) => i.esFamilia).length
   return {
     invitaciones: list.length,
     invitacionesSolo,
     invitacionesConPareja,
+    invitacionesFamilia,
     personas: list.reduce((acc, i) => acc + personasInvitadas(i), 0),
   }
 }
+
+const OPCIONES_INVITA: { value: TipoInvita; label: string }[] = [
+  { value: 'solo', label: 'Invitado' },
+  { value: 'pareja', label: 'Invitado + pareja' },
+  { value: 'familia', label: 'Familia' },
+]
 
 function descargarPlantillaCsv() {
   const blob = new Blob([CSV_PLANTILLA_INVITADOS], { type: 'text/csv;charset=utf-8' })
@@ -104,7 +122,8 @@ export function DashboardPage() {
   const [error, setError] = useState<string | null>(null)
   const [nombre, setNombre] = useState('')
   const [lado, setLado] = useState<LadoInvitacion>('vanesa')
-  const [permitePareja, setPermitePareja] = useState(false)
+  const [tipoInvita, setTipoInvita] = useState<TipoInvita>('solo')
+  const [maxInvitadosFamilia, setMaxInvitadosFamilia] = useState(4)
   const [creando, setCreando] = useState(false)
   const [copiedToken, setCopiedToken] = useState<string | null>(null)
   const [editandoId, setEditandoId] = useState<number | null>(null)
@@ -149,13 +168,27 @@ export function DashboardPage() {
     e.preventDefault()
     const val = nombre.trim()
     if (!val) return
+    if (tipoInvita === 'familia') {
+      const n = Number(maxInvitadosFamilia)
+      if (!Number.isInteger(n) || n < 2 || n > 20) {
+        setError('Para familia indicá entre 2 y 20 invitados')
+        return
+      }
+    }
     setCreando(true)
     setError(null)
     try {
-      const creada = await createInvitacion(val, permitePareja, lado)
+      const creada = await createInvitacion({
+        nombre: val,
+        lado,
+        permitePareja: tipoInvita === 'pareja',
+        esFamilia: tipoInvita === 'familia',
+        maxInvitados: tipoInvita === 'familia' ? Number(maxInvitadosFamilia) : undefined,
+      })
       setNombre('')
       setLado('vanesa')
-      setPermitePareja(false)
+      setTipoInvita('solo')
+      setMaxInvitadosFamilia(4)
       setInvitaciones((prev) => [creada, ...prev])
       nombreInputRef.current?.focus()
     } catch (err) {
@@ -214,16 +247,29 @@ export function DashboardPage() {
     if (!editDraft) return
     const val = editDraft.nombre.trim()
     if (!val) return
+    if (editDraft.tipoInvita === 'familia') {
+      const n = Number(editDraft.maxInvitados)
+      if (!Number.isInteger(n) || n < 2 || n > 20) {
+        setError('Para familia indicá entre 2 y 20 invitados')
+        return
+      }
+    }
     setGuardandoId(id)
     setError(null)
     try {
       const actualizada = await updateInvitacion(
         id,
         val,
-        editDraft.permitePareja,
+        editDraft.tipoInvita === 'pareja',
         editDraft.lado,
         editDraft.email.trim() || null,
         editDraft.celular.trim() || null,
+        editDraft.tipoInvita === 'familia',
+        editDraft.tipoInvita === 'familia'
+          ? Number(editDraft.maxInvitados)
+          : editDraft.tipoInvita === 'pareja'
+            ? 2
+            : 1,
       )
       setInvitaciones((prev) => prev.map((i) => (i.id === id ? actualizada : i)))
       setEditandoId(null)
@@ -421,7 +467,8 @@ export function DashboardPage() {
           <Text muted className="mt-2 text-sm">
             {resumenVanesa.invitacionesSolo} solo
             {resumenVanesa.invitacionesSolo === 1 ? '' : 's'} · {resumenVanesa.invitacionesConPareja}{' '}
-            con pareja
+            con pareja · {resumenVanesa.invitacionesFamilia} familia
+            {resumenVanesa.invitacionesFamilia === 1 ? '' : 's'}
           </Text>
         </Card>
         <Card className="p-4">
@@ -435,7 +482,8 @@ export function DashboardPage() {
           <Text muted className="mt-2 text-sm">
             {resumenAugusto.invitacionesSolo} solo
             {resumenAugusto.invitacionesSolo === 1 ? '' : 's'} · {resumenAugusto.invitacionesConPareja}{' '}
-            con pareja
+            con pareja · {resumenAugusto.invitacionesFamilia} familia
+            {resumenAugusto.invitacionesFamilia === 1 ? '' : 's'}
           </Text>
         </Card>
         <Card className="p-4">
@@ -449,7 +497,8 @@ export function DashboardPage() {
           <Text muted className="mt-2 text-sm">
             {resumenPatricia.invitacionesSolo} solo
             {resumenPatricia.invitacionesSolo === 1 ? '' : 's'} · {resumenPatricia.invitacionesConPareja}{' '}
-            con pareja
+            con pareja · {resumenPatricia.invitacionesFamilia} familia
+            {resumenPatricia.invitacionesFamilia === 1 ? '' : 's'}
           </Text>
         </Card>
       </div>
@@ -612,14 +661,14 @@ export function DashboardPage() {
         <Text as="h2" className="mb-3 text-lg text-bp-body">
           Nueva invitación
         </Text>
-        <form onSubmit={(e) => void onCrear(e)} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1">
+        <form onSubmit={(e) => void onCrear(e)} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="min-w-0 flex-1 sm:min-w-[12rem]">
             <Field
               ref={nombreInputRef}
-              label="Nombre del invitado"
+              label={tipoInvita === 'familia' ? 'Nombre de la familia' : 'Nombre del invitado'}
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
-              placeholder="Ej. María López"
+              placeholder={tipoInvita === 'familia' ? 'Ej. Familia Pérez' : 'Ej. María López'}
               required
             />
           </div>
@@ -634,14 +683,24 @@ export function DashboardPage() {
           <div className="sm:w-56">
             <Select
               label="Invita"
-              value={permitePareja ? 'pareja' : 'solo'}
-              onChange={(e) => setPermitePareja(e.target.value === 'pareja')}
-              options={[
-                { value: 'solo', label: 'Invitado' },
-                { value: 'pareja', label: 'Invitado + pareja' },
-              ]}
+              value={tipoInvita}
+              onChange={(e) => setTipoInvita(e.target.value as TipoInvita)}
+              options={OPCIONES_INVITA}
             />
           </div>
+          {tipoInvita === 'familia' ? (
+            <div className="sm:w-40">
+              <Field
+                label="Cantidad de invitados"
+                type="number"
+                min={2}
+                max={20}
+                value={String(maxInvitadosFamilia)}
+                onChange={(e) => setMaxInvitadosFamilia(Number(e.target.value) || 2)}
+                required
+              />
+            </div>
+          ) : null}
           <Button type="submit" disabled={creando}>
             {creando ? 'Creando…' : 'Crear link'}
           </Button>
@@ -746,17 +805,40 @@ export function DashboardPage() {
                     </td>
                     <td>
                       {editando ? (
-                        <Select
-                          value={editDraft.permitePareja ? 'pareja' : 'solo'}
-                          onChange={(e) =>
-                            setEditDraft({ ...editDraft, permitePareja: e.target.value === 'pareja' })
-                          }
-                          options={[
-                            { value: 'solo', label: 'Invitado' },
-                            { value: 'pareja', label: 'Invitado + pareja' },
-                          ]}
-                          aria-label="Invita"
-                        />
+                        <div className="flex flex-col gap-1">
+                          <Select
+                            value={editDraft.tipoInvita}
+                            onChange={(e) =>
+                              setEditDraft({
+                                ...editDraft,
+                                tipoInvita: e.target.value as TipoInvita,
+                                maxInvitados:
+                                  e.target.value === 'familia'
+                                    ? Math.max(2, editDraft.maxInvitados || 4)
+                                    : e.target.value === 'pareja'
+                                      ? 2
+                                      : 1,
+                              })
+                            }
+                            options={OPCIONES_INVITA}
+                            aria-label="Invita"
+                          />
+                          {editDraft.tipoInvita === 'familia' ? (
+                            <Field
+                              type="number"
+                              min={2}
+                              max={20}
+                              value={String(editDraft.maxInvitados)}
+                              onChange={(e) =>
+                                setEditDraft({
+                                  ...editDraft,
+                                  maxInvitados: Number(e.target.value) || 2,
+                                })
+                              }
+                              aria-label="Cantidad de invitados"
+                            />
+                          ) : null}
+                        </div>
                       ) : (
                         invitaLabel(inv)
                       )}

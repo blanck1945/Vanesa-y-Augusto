@@ -11,6 +11,8 @@ function demoInvitacion(): Invitacion {
     estado: 'pendiente',
     lado: 'vanesa',
     permitePareja: true,
+    esFamilia: false,
+    maxInvitados: 2,
     nombreAcompanante: null,
     email: null,
     celular: null,

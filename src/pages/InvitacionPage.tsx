@@ -269,7 +269,11 @@ export function InvitacionPage({
             <InvReveal active={sobreListo} delay={3}>
               <div className="inv-guest">
                 <p className="inv-guest-hello">{quitarSufijoPareja(inv.nombre)}</p>
-                <p className="inv-guest-meta">Queremos que formes parte de este momento</p>
+                <p className="inv-guest-meta">
+                  {inv.esFamilia
+                    ? `Queremos que formen parte de este momento · ${inv.maxInvitados} invitados`
+                    : 'Queremos que formes parte de este momento'}
+                </p>
               </div>
             </InvReveal>
           ) : null}
@@ -591,10 +595,14 @@ export function InvitacionPage({
               <InvReveal active={sobreListo} delay={1}>
                 <p className="inv-rsvp-ok">
                   {inv.estado === 'si'
-                    ? inv.nombreAcompanante
-                      ? `¡Gracias! Confirmamos 2 personas: ${inv.nombre} y ${inv.nombreAcompanante}`
-                      : '¡Gracias! Confirmamos tu asistencia (1 persona)'
-                    : 'Registramos que no vas a poder asistir, te vamos a extrañar'}
+                    ? inv.esFamilia
+                      ? `¡Gracias! Confirmamos asistencia de ${inv.nombre} (${inv.maxInvitados} personas)`
+                      : inv.nombreAcompanante
+                        ? `¡Gracias! Confirmamos 2 personas: ${inv.nombre} y ${inv.nombreAcompanante}`
+                        : '¡Gracias! Confirmamos tu asistencia (1 persona)'
+                    : inv.esFamilia
+                      ? 'Registramos que no van a poder asistir, los vamos a extrañar'
+                      : 'Registramos que no vas a poder asistir, te vamos a extrañar'}
                 </p>
               </InvReveal>
             ) : null}
@@ -611,7 +619,7 @@ export function InvitacionPage({
                   ]}
                 />
 
-                {estado === 'si' && inv?.permitePareja ? (
+                {estado === 'si' && inv?.permitePareja && !inv.esFamilia ? (
                   <>
                     <Select
                       label="¿Cómo venís?"
