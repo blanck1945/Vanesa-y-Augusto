@@ -52,7 +52,7 @@ export const CASAMIENTO = {
   itinerario: {
     items: [
       {
-        hora: '11:45 hs',
+        hora: '12:30 hs',
         titulo: 'Ceremonia religiosa',
         imagen: '/itinerario/ceremonia.png?v=2',
         imagenAlt: 'Anillo en estuche — ceremonia',
