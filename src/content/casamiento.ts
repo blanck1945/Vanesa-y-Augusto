@@ -52,7 +52,7 @@ export const CASAMIENTO = {
   itinerario: {
     items: [
       {
-        hora: '12:30 hs',
+        hora: '12:10 hs',
         titulo: 'Ceremonia religiosa',
         imagen: '/itinerario/ceremonia.png?v=2',
         imagenAlt: 'Anillo en estuche — ceremonia',
@@ -73,7 +73,7 @@ export const CASAMIENTO = {
   },
 
   iglesia: {
-    horario: '12:30 HS',
+    horario: '12:10 HS',
     lugar: 'Parroquia Nuestra Señora de Guadalupe',
     direccion: 'Paraguay 3901, Palermo, CABA',
     video: '/iglesia/ceremonia.mp4',
@@ -82,7 +82,7 @@ export const CASAMIENTO = {
     mapsQuery: 'Basílica del Espíritu Santo, Paraguay 3901, Palermo, CABA',
     calendar: {
       title: 'Ceremonia — Vanesa y Augusto',
-      start: '20261219T123000',
+      start: '20261219T121000',
       end: '20261219T133000',
       timezone: 'America/Argentina/Buenos_Aires',
       location: 'Parroquia Nuestra Señora de Guadalupe, Paraguay 3901, Palermo, CABA',
